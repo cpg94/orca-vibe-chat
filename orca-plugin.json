@@ -1,0 +1,52 @@
+{
+  "manifestVersion": 2,
+  "id": "orca-vibe-chat",
+  "name": "Vibe Chat",
+  "version": "0.1.0",
+  "description": "Chat with Mistral Vibe from a sidebar panel: the worker runs the Vibe CLI headless and streams its entries into the panel.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "orca-vibe-chat",
+        "title": "Vibe Chat",
+        "icon": "bot",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "settings": [
+      {
+        "key": "binPath",
+        "title": "Vibe executable",
+        "description": "Command or absolute path the worker runs. Defaults to `vibe` on your PATH.",
+        "type": "string",
+        "default": "vibe",
+        "placeholder": "vibe"
+      },
+      {
+        "key": "extraArgs",
+        "title": "Extra arguments",
+        "description": "Appended to every `vibe -p` run, for example `--model mistral-medium-3.5`. Split on spaces.",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "workspace:read"
+    }
+  ]
+}
