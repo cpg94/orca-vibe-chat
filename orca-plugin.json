@@ -1,8 +1,8 @@
 {
   "manifestVersion": 2,
-  "id": "orca-vibe-chat",
+  "id": "vibe-chat",
   "name": "Vibe Chat",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Chat with Mistral Vibe from a sidebar panel: the worker runs the Vibe CLI headless and streams its entries into the panel.",
   "engines": {
     "orca": ">=1.4.248"
@@ -13,7 +13,7 @@
   "contributes": {
     "panels": [
       {
-        "id": "orca-vibe-chat",
+        "id": "vibe-chat",
         "title": "Vibe Chat",
         "icon": "bot",
         "entry": "src/panel.tsx",
@@ -48,5 +48,6 @@
     {
       "kind": "workspace:read"
     }
-  ]
+  ],
+  "publisher": "cpg94"
 }

@@ -29,6 +29,14 @@ panel (src/panel.tsx)            worker (src/worker.ts)                CLI
 Capabilities: `storage:own` (transcript and session in the plugin store), `settings:own`
 (`binPath`, `extraArgs`), `workspace:read` (the workspace folder). No network, no terminal.
 
+## Identity
+
+`id` is `vibe-chat` and `publisher` is `cpg94`, so the install identity is `cpg94.vibe-chat`. Both
+matter: an id starting with `orca-`, or a publisher that is not the repository owner, is reserved
+for Orca's official catalog and refuses to install anywhere else. `publisher` is otherwise
+deprecated — Orca derives it from the repository owner — so keep it equal to that owner or delete
+it (deleting it needs Orca `>=1.4.246`, which this plugin already requires).
+
 ## Settings
 
 | Key        | Default | Use                                                        |
