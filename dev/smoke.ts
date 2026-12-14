@@ -2,7 +2,13 @@
 // Orca is not installed here, so this stands in for orca plugin test:
 //   cd orca-vibe-chat && bun run dev/smoke.ts
 // It runs two turns: the second proves the session id the worker keeps resumes the conversation.
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import * as worker from '../src/worker'
+
+// The workspace the fake host reports: Vibe runs with this as --workdir.
+const workspace = mkdtempSync(join(tmpdir(), 'vibe-chat-smoke-'))
 
 type Handler = (input: any, context: any) => Promise<unknown>
 
@@ -29,7 +35,7 @@ const orca: any = {
   host: {
     call: async (method: string) => {
       if (method === 'workspace.readContext') return { id: 'workspace-1' }
-      if (method === 'workspace.list') return { workspaces: [{ id: 'workspace-1', path: '/tmp/vibetest' }] }
+      if (method === 'workspace.list') return { workspaces: [{ id: 'workspace-1', path: workspace }] }
       throw new Error(`unexpected host call ${method}`)
     }
   }
@@ -83,4 +89,5 @@ console.log('\nfirst  :', JSON.stringify(first))
 console.log('second :', JSON.stringify(second))
 const ok = first?.includes('pong') && second?.toLowerCase().includes('pong') && sessionId !== null
 console.log(ok ? '\nPASS: streaming, workspace cwd and session resume all work' : '\nFAIL: see the turns above')
+rmSync(workspace, { recursive: true, force: true })
 process.exit(ok ? 0 : 1)

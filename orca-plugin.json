@@ -1,9 +1,10 @@
 {
   "manifestVersion": 2,
   "id": "vibe-chat",
+  "publisher": "cpg94",
   "name": "Vibe Chat",
-  "version": "0.1.1",
-  "description": "Chat with Mistral Vibe from a sidebar panel: the worker runs the Vibe CLI headless and streams its entries into the panel.",
+  "version": "0.2.0",
+  "description": "Chat with Mistral Vibe in a full editor tab: the worker runs the Vibe CLI headless and streams its entries into the tab.",
   "engines": {
     "orca": ">=1.4.248"
   },
@@ -11,13 +12,25 @@
   "pluginApi": 1,
   "main": "src/worker.ts",
   "contributes": {
-    "panels": [
+    "customEditors": [
       {
         "id": "vibe-chat",
         "title": "Vibe Chat",
-        "icon": "bot",
-        "entry": "src/panel.tsx",
-        "ui": "components"
+        "extensions": [
+          ".vibechat"
+        ],
+        "entry": "src/chat.ts",
+        "priority": "default",
+        "contentKind": "text",
+        "frame": "any"
+      }
+    ],
+    "newFiles": [
+      {
+        "id": "vibe-chat",
+        "title": "Vibe Chat",
+        "extension": ".vibechat",
+        "template": "files/blank.vibechat"
       }
     ],
     "settings": [
@@ -48,6 +61,5 @@
     {
       "kind": "workspace:read"
     }
-  ],
-  "publisher": "cpg94"
+  ]
 }

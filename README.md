@@ -1,33 +1,43 @@
 # Vibe Chat
 
-A right-sidebar Orca panel that chats with [Mistral Vibe](https://docs.mistral.ai/vibe/code/overview),
-plus the plugin worker that backs it.
+A full-tab chat with [Mistral Vibe](https://docs.mistral.ai/vibe/code/overview) inside Orca, plus
+the plugin worker that backs it.
 
-Why it exists: Orca ships a chat-style pane for Claude and Codex, but launches Vibe as a bare
-CLI terminal. This panel gives Vibe the same shape as the other agents.
+Why a tab and not an agent pane: Orca gives Claude and Codex their own chat pane, but that is
+built into the app. A plugin cannot contribute one — `contributes.agentHarnesses` is reserved, so
+the agent pane, its status and its resume flow are Orca's own code. The widest surface a plugin
+can take over is a **custom editor tab**, which is what this is: the whole editor area, not a
+narrow sidebar, with the chat as the document.
+
+## Opening it
+
+- Tab bar **+** menu → **Vibe Chat** (or the command palette), which creates an untitled
+  `.vibechat` file opened by this editor.
+- Any existing `.vibechat` file opens in it by default.
 
 ## How it works
 
 ```
-panel (src/panel.tsx)            worker (src/worker.ts)                CLI
-  textarea + transcript   ──►   vibe.start: spawn ────────────►   vibe -p <text> \
-  persisted atoms               parse stdout lines                    --output streaming \
-  (messages, session)     ◄──   chat.entry / chat.status              [--resume <session>] \
-                                                                      [--workdir <workspace>]
+tab (src/chat.ts)                 worker (src/worker.ts)                CLI
+  transcript + textarea   ──►    vibe.start: spawn ───────────►   vibe -p <text> \
+  Enter/Shift+Enter              parse stdout lines                  --output streaming \
+  transcript + session            chat.entry / chat.status           [--resume <session>] \
+  in orca.storage                                                      [--workdir <workspace>]
 ```
 
 - The worker keeps the Vibe **session id** and passes `--resume` on the next message, so a chat
   continues across turns; "New chat" drops it.
 - `--workdir` is the focused workspace's folder, read with `workspace.readContext` +
   `workspace.list` (`workspace:read`).
-- Vibe's journal entries are mapped to panel lines: assistant text → `Markdown`, tool effects →
-  a quiet line, hook chatter → dropped. An entry id seen twice replaces its line, so a settling
-  entry never duplicates.
+- Vibe's journal entries become transcript lines: assistant text → rendered Markdown
+  (`src/markdown.ts`, a small renderer, because a frame cannot import a library), tool effects →
+  a quiet monospace line, hook chatter → dropped. An entry id seen twice replaces its line, so a
+  settling entry never duplicates.
 - No approval flags are passed: your `~/.vibe/config.toml` decides the model and the approval
   policy, exactly as for `vibe -p` in a terminal.
 
-Capabilities: `storage:own` (transcript and session in the plugin store), `settings:own`
-(`binPath`, `extraArgs`), `workspace:read` (the workspace folder). No network, no terminal.
+Capabilities: `storage:own` (transcript and session), `settings:own` (`binPath`, `extraArgs`),
+`workspace:read` (the workspace folder). No network, no terminal access.
 
 ## Identity
 
@@ -39,40 +49,25 @@ it (deleting it needs Orca `>=1.4.246`, which this plugin already requires).
 
 ## Settings
 
-| Key        | Default | Use                                                        |
-| ---------- | ------- | ---------------------------------------------------------- |
-| `binPath`  | `vibe`  | Absolute path if `vibe` is not on Orca's `PATH`            |
-| `extraArgs`| —       | Extra flags on every turn, e.g. `--model mistral-medium-3.5` |
+| Key         | Default | Use                                                          |
+| ----------- | ------- | ------------------------------------------------------------ |
+| `binPath`   | `vibe`  | Absolute path if `vibe` is not on Orca's `PATH`               |
+| `extraArgs` | —       | Extra flags on every turn, e.g. `--model mistral-medium-3.5`  |
 
-## Status
-
-- `orca plugin validate .` → ok.
-- The worker was checked end to end against the real CLI (`bun run dev/smoke.ts`): streaming
-  parse, workspace `--workdir`, and session resume across two turns.
-
-**Not yet verified:** the panel's rendering, because this machine runs Orca headless
-(`orca-serve`, `installMode: unsupported-headless-serve`), which has no plugin service — and the
-headless artifact also lacks `resources/plugins/…`, so `orca plugin test`, `plugin check` and
-`plugin types` fail here with `ERR_MODULE_NOT_FOUND`. Run those on a machine with the Orca
-desktop app:
+## Verify
 
 ```sh
-orca plugin validate .
-orca plugin test .        # src/panel.test.tsx, src/worker.test.ts
-orca plugin check .       # renders the panel per src/panel.check.ts scenario
-orca plugin dev load .    # then approve the capability list Orca prints
-orca plugin dev watch .   # logs, reloads and a PNG per save
+orca plugin validate .     # manifest, ids, capabilities
+bun test dev/              # the Markdown renderer
+bun run dev/smoke.ts       # two real turns against the CLI: streaming, --workdir, --resume
+orca plugin test .         # src/worker.test.ts, on a machine whose Orca has the plugin service
 ```
 
-`dev load` prints the access the plugin asks for and the `--approve <fingerprint>` command; the
-plugin only loads once a person approves it.
-
-## Develop
-
-```sh
-orca plugin validate .
-bun run dev/smoke.ts   # two real turns against vibe, no Orca needed
-```
+**Not yet verified:** the tab's rendering. This machine runs Orca headless
+(`installMode: unsupported-headless-serve`), which has no plugin service, and its artifact lacks
+`resources/plugins/…`, so `orca plugin test`, `orca plugin check` and `orca plugin types` fail
+here with `ERR_MODULE_NOT_FOUND`. Load it on a desktop Orca with `orca plugin dev watch .` — it
+prints a PNG of the tab after each save — and approve the capability list Orca shows.
 
 ## Publish
 
@@ -80,7 +75,7 @@ There is no `publish` command: Git and `gh`, under your own identity.
 
 ```sh
 gh repo create <owner>/orca-vibe-chat --public --source=. --push   # owner becomes the publisher
-git tag -a v0.1.0 -m v0.1.0 && git push origin v0.1.0
+git tag -a v0.2.0 -m v0.2.0 && git push origin v0.2.0
 gh repo edit <owner>/orca-vibe-chat --add-topic orca-plugin
 orca plugin release-entry . --json        # the catalog entry, if it belongs in one
 ```
